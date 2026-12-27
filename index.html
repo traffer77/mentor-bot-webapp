@@ -18,7 +18,8 @@
             --text: #f8fafc;
             --muted: #94a3b8;
             --ok: #10b981;
-            --warn: #f59e0b;
+            --err: #ef4444;
+            --err-soft: #f87171;
         }
 
         * {
@@ -56,7 +57,6 @@
             box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
         }
 
-        /* Header */
         .profile {
             padding: 14px;
             display: flex;
@@ -131,7 +131,6 @@
             font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
         }
 
-        /* Hero KPI */
         .hero {
             padding: 16px;
             background:
@@ -201,7 +200,6 @@
             transition: width 0.6s cubic-bezier(0.22, 1, 0.36, 1);
         }
 
-        /* Grid */
         .grid-3 {
             display: grid;
             grid-template-columns: repeat(3, 1fr);
@@ -222,7 +220,6 @@
 
         .kpi-val.green { color: var(--ok); }
 
-        /* Chart */
         .card {
             padding: 14px;
             display: flex;
@@ -269,11 +266,9 @@
             position: relative;
         }
 
-        /* Views */
         .view { display: none; flex-direction: column; gap: 12px; }
         .view.active { display: flex; }
 
-        /* History */
         .filters {
             display: flex;
             gap: 8px;
@@ -294,11 +289,11 @@
 
         .tx-title { font-size: 14px; font-weight: 700; }
         .tx-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+        .tx-sub.refused { color: var(--err-soft); font-weight: 600; }
         .tx-amt { font-size: 15px; font-weight: 800; text-align: right; }
         .tx-amt.ok { color: var(--ok); }
-        .tx-amt.spam { color: #f87171; }
+        .tx-amt.refused { color: var(--err); }
 
-        /* Calculator */
         .field {
             display: flex;
             flex-direction: column;
@@ -345,7 +340,6 @@
             box-shadow: none;
         }
 
-        /* Bottom Nav */
         .nav {
             position: fixed;
             left: 50%;
@@ -467,11 +461,11 @@
         <section id="view-history" class="view">
             <div class="glass card">
                 <div class="card-head">
-                    <div class="card-title">История подтверждённых периодов</div>
+                    <div class="card-title">История решений админа</div>
                     <div class="filters">
                         <button class="chip active" onclick="filterTx('all', this)">Все</button>
                         <button class="chip" onclick="filterTx('confirmed', this)">OK</button>
-                        <button class="chip" onclick="filterTx('spam', this)">Спам</button>
+                        <button class="chip" onclick="filterTx('refused', this)">Refused</button>
                     </div>
                 </div>
                 <div id="tx-list" class="tx-list"></div>
@@ -548,7 +542,6 @@
             setTimeout(() => el.classList.remove('show'), 1800);
         };
 
-        // Profile
         document.getElementById('name').textContent = name;
         document.getElementById('uid').textContent = `ID: ${uid}`;
         const rankEl = document.getElementById('rank');
@@ -567,7 +560,6 @@
             avatarEl.textContent = name.charAt(0).toUpperCase();
         }
 
-        // KPIs
         const avg = count > 0 ? profit / count : 0;
         const sharePct = profit > 0 ? Math.round((share / profit) * 100) : 0;
         const goal = profit >= 500000 ? 1000000 : (profit >= 100000 ? 500000 : 100000);
@@ -584,7 +576,6 @@
             document.getElementById('goal-fill').style.width = `${goalPct}%`;
         });
 
-        // Chart
         let chartInstance = null;
         let chartMode = 'line';
 
@@ -647,7 +638,6 @@
             toast('Статистика скопирована');
         }
 
-        // Tabs & BackButton
         function switchTab(tab) {
             document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
             document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
@@ -658,16 +648,23 @@
         }
         tg.BackButton?.onClick(() => switchTab('overview'));
 
-        // History (confirmed periods from URL params only)
+        // Очищаем старый локальный кэш черновиков
         localStorage.removeItem(`cabinet_tx_${uid}`);
-        const txData = labels
-            .map((d, i) => ({
-                title: `Период ${d}`,
-                status: 'confirmed',
-                amount: values[i] || 0
-            }))
-            .filter(x => x.amount > 0)
-            .reverse();
+
+        const historyRaw = params.get('history');
+        let txData = [];
+        if (historyRaw) {
+            try {
+                const parsed = JSON.parse(historyRaw);
+                if (Array.isArray(parsed)) {
+                    txData = parsed.map(x => ({
+                        title: x.m ? `Чек @${x.m} (${x.d})` : `Чек ${x.d || ''}`.trim(),
+                        status: x.s === 'refused' ? 'refused' : 'confirmed',
+                        amount: Number(x.a) || 0,
+                    }));
+                }
+            } catch (e) {}
+        }
 
         let currentFilter = 'all';
 
@@ -682,22 +679,24 @@
             const list = document.getElementById('tx-list');
             const items = txData.filter(t => currentFilter === 'all' || t.status === currentFilter);
             if (!items.length) {
-                list.innerHTML = `<div class="tx-sub">Подтверждённых записей пока нет.</div>`;
+                list.innerHTML = `<div class="tx-sub">Записей с решениями админа пока нет.</div>`;
                 return;
             }
-            list.innerHTML = items.map(t => `
-                <div class="glass tx">
-                    <div>
-                        <div class="tx-title">${t.title}</div>
-                        <div class="tx-sub">${t.status.toUpperCase()}</div>
+            list.innerHTML = items.map(t => {
+                const isRefused = t.status === 'refused';
+                return `
+                    <div class="glass tx">
+                        <div>
+                            <div class="tx-title">${t.title}</div>
+                            <div class="tx-sub ${isRefused ? 'refused' : ''}">${isRefused ? 'REFUSED' : 'CONFIRMED'}</div>
+                        </div>
+                        <div class="tx-amt ${isRefused ? 'refused' : 'ok'}">${fmt(t.amount)}</div>
                     </div>
-                    <div class="tx-amt ${t.status === 'spam' ? 'spam' : 'ok'}">${fmt(t.amount)}</div>
-                </div>
-            `).join('');
+                `;
+            }).join('');
         }
         renderTx();
 
-        // Calculator
         function calcShare() {
             const sum = Number(document.getElementById('calc-sum').value || 0);
             const rate = Number(document.getElementById('calc-mode').value || 0.7);
