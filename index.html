@@ -467,7 +467,7 @@
         <section id="view-history" class="view">
             <div class="glass card">
                 <div class="card-head">
-                    <div class="card-title">Локальная история чеков</div>
+                    <div class="card-title">История подтверждённых периодов</div>
                     <div class="filters">
                         <button class="chip active" onclick="filterTx('all', this)">Все</button>
                         <button class="chip" onclick="filterTx('confirmed', this)">OK</button>
@@ -658,15 +658,17 @@
         }
         tg.BackButton?.onClick(() => switchTab('overview'));
 
-        // History (local cache)
-        const storageKey = `cabinet_tx_${uid}`;
-        const defaultTx = labels.map((d, i) => ({
-            title: `Период ${d}`,
-            status: 'confirmed',
-            amount: values[i] || 0
-        })).filter(x => x.amount > 0).reverse();
+        // History (confirmed periods from URL params only)
+        localStorage.removeItem(`cabinet_tx_${uid}`);
+        const txData = labels
+            .map((d, i) => ({
+                title: `Период ${d}`,
+                status: 'confirmed',
+                amount: values[i] || 0
+            }))
+            .filter(x => x.amount > 0)
+            .reverse();
 
-        let txData = JSON.parse(localStorage.getItem(storageKey) || 'null') || defaultTx;
         let currentFilter = 'all';
 
         function filterTx(status, btn) {
@@ -680,7 +682,7 @@
             const list = document.getElementById('tx-list');
             const items = txData.filter(t => currentFilter === 'all' || t.status === currentFilter);
             if (!items.length) {
-                list.innerHTML = `<div class="tx-sub">Записей пока нет. Данные подтянутся после новых чеков.</div>`;
+                list.innerHTML = `<div class="tx-sub">Подтверждённых записей пока нет.</div>`;
                 return;
             }
             list.innerHTML = items.map(t => `
@@ -706,23 +708,20 @@
 
         function sendDraftToBot() {
             const sum = Number(document.getElementById('calc-sum').value || 0);
-            const mentor = document.getElementById('calc-mentor').value.trim().replace(/^@/, '');
+            const mentor = document.getElementById('calc-mentor').value.trim().replace(/^@/, '').replace(/[^A-Za-z0-9_]/g, '');
             if (!sum) return toast('Введите сумму');
-
-            const payload = JSON.stringify({ action: 'draft_check', amount: sum, mentor });
-            txData.unshift({ title: `Черновик ${mentor ? '@' + mentor : 'соло'}`, status: 'confirmed', amount: sum });
-            localStorage.setItem(storageKey, JSON.stringify(txData.slice(0, 30)));
-            renderTx();
 
             if (BOT_USERNAME && BOT_USERNAME !== 'ВАШ_БОТ_USERNAME' && window.Telegram?.WebApp?.openTelegramLink) {
                 const param = encodeURIComponent(`draft_${sum}_${mentor}`);
                 tg.openTelegramLink(`https://t.me/${BOT_USERNAME}?start=${param}`);
+                tg.close();
                 return;
             }
 
             if (!window.Telegram?.WebApp?.initDataUnsafe?.user) {
                 return toast('Откройте WebApp внутри Telegram');
             }
+            const payload = JSON.stringify({ action: 'draft_check', amount: sum, mentor });
             tg.sendData(payload);
         }
     </script>
