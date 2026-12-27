@@ -520,6 +520,8 @@
     </nav>
 
     <script>
+        const BOT_USERNAME = 'ВАШ_БОТ_USERNAME'; // без @
+
         const tg = window.Telegram.WebApp;
         tg.ready();
         tg.expand();
@@ -704,14 +706,26 @@
 
         function sendDraftToBot() {
             const sum = Number(document.getElementById('calc-sum').value || 0);
-            const mentor = document.getElementById('calc-mentor').value.trim();
+            const mentor = document.getElementById('calc-mentor').value.trim().replace(/^@/, '');
             if (!sum) return toast('Введите сумму');
+
             const payload = JSON.stringify({ action: 'draft_check', amount: sum, mentor });
-            txData.unshift({ title: `Черновик ${mentor || 'соло'}`, status: 'confirmed', amount: sum });
+            txData.unshift({ title: `Черновик ${mentor ? '@' + mentor : 'соло'}`, status: 'confirmed', amount: sum });
             localStorage.setItem(storageKey, JSON.stringify(txData.slice(0, 30)));
             renderTx();
+
+            if (BOT_USERNAME && BOT_USERNAME !== '@B1ackChecksRoBot' && window.Telegram?.WebApp?.openTelegramLink) {
+                const param = encodeURIComponent(`draft_${sum}_${mentor}`);
+                tg.openTelegramLink(`https://t.me/${BOT_USERNAME}?start=${param}`);
+                return;
+            }
+
+            if (!window.Telegram?.WebApp?.initDataUnsafe?.user) {
+                return toast('Откройте WebApp внутри Telegram');
+            }
             tg.sendData(payload);
         }
     </script>
 </body>
 </html>
+```[cite: 11]
