@@ -1,442 +1,717 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" content="#0e1621" />
-  <title>Aura</title>
-  <style>
-    :root {
-      color-scheme: dark;
-      --bg: #0e1621;
-      --header: #17212b;
-      --bubble: #182533;
-      --text: #e4eaf0;
-      --hint: #6d7f8f;
-      --link: #6ab3f3;
-      --btn: #2b3948;
-      --primary: #3390ec;
-      --success: #31b545;
-      --steel: #8ea0b8;
-    }
-    * { box-sizing: border-box; }
-    html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); }
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    }
-    #app {
-      display: flex;
-      flex-direction: column;
-      height: 100dvh;
-      max-width: 32rem;
-      margin: 0 auto;
-    }
-    header { padding: 14px 16px 8px; }
-    .kicker {
-      margin: 0;
-      font-size: 11px;
-      letter-spacing: 0.16em;
-      text-transform: uppercase;
-      color: var(--steel);
-    }
-    h1 { margin: 6px 0 0; font-size: 26px; font-weight: 650; letter-spacing: -0.03em; }
-    .lead { margin: 6px 0 0; color: var(--hint); font-size: 14px; line-height: 1.45; }
-    main { flex: 1; overflow: auto; padding: 8px 16px 12px; }
-    nav {
-      display: grid;
-      grid-template-columns: 1fr 1fr 1fr;
-      border-top: 1px solid rgba(255,255,255,0.06);
-      background: var(--header);
-      padding-bottom: max(8px, env(safe-area-inset-bottom));
-    }
-    nav button {
-      appearance: none;
-      border: 0;
-      background: transparent;
-      color: var(--hint);
-      min-height: 52px;
-      font: inherit;
-      font-size: 12px;
-      font-weight: 600;
-    }
-    nav button[aria-current="page"] { color: var(--link); }
-    .card, .row {
-      width: 100%;
-      text-align: left;
-      border: 0;
-      color: inherit;
-      font: inherit;
-    }
-    .card {
-      display: block;
-      background: var(--bubble);
-      border-radius: 18px;
-      padding: 16px;
-      margin-bottom: 10px;
-    }
-    .card h2 { margin: 0; font-size: 16px; }
-    .card p, .muted { color: var(--hint); font-size: 14px; line-height: 1.45; }
-    .price { margin: 12px 0 0; color: var(--link); font-size: 14px; font-weight: 600; }
-    .badge {
-      float: right;
-      background: var(--primary);
-      color: #fff;
-      border-radius: 999px;
-      padding: 2px 8px;
-      font-size: 11px;
-      font-weight: 650;
-    }
-    .action, .ghost {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      width: 100%;
-      min-height: 44px;
-      border: 0;
-      border-radius: 12px;
-      font: inherit;
-      font-size: 14px;
-      font-weight: 650;
-      margin-top: 10px;
-    }
-    .action { background: var(--success); color: #fff; }
-    .action.blue { background: var(--primary); }
-    .ghost { background: var(--btn); color: var(--text); }
-    .back {
-      appearance: none;
-      border: 0;
-      background: transparent;
-      color: var(--link);
-      font: inherit;
-      font-size: 14px;
-      padding: 0 0 8px;
-    }
-    textarea {
-      width: 100%;
-      min-height: 128px;
-      resize: none;
-      border-radius: 12px;
-      border: 1px solid rgba(255,255,255,0.1);
-      background: var(--header);
-      color: var(--text);
-      padding: 12px;
-      font: inherit;
-      font-size: 14px;
-    }
-    .lang {
-      float: right;
-      margin-top: 2px;
-      border: 0;
-      border-radius: 999px;
-      background: var(--btn);
-      color: var(--text);
-      font: inherit;
-      font-size: 12px;
-      font-weight: 650;
-      min-height: 32px;
-      padding: 0 12px;
-    }
-  </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Worker Cabinet</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --bg: #07070c;
+            --surface: rgba(20, 20, 32, 0.78);
+            --surface-2: rgba(31, 29, 48, 0.85);
+            --border: rgba(255, 255, 255, 0.08);
+            --accent: #a855f7;
+            --accent-2: #ec4899;
+            --glow: rgba(168, 85, 247, 0.35);
+            --text: #f8fafc;
+            --muted: #94a3b8;
+            --ok: #10b981;
+            --warn: #f59e0b;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background:
+                radial-gradient(circle at 15% 0%, rgba(168, 85, 247, 0.22), transparent 45%),
+                radial-gradient(circle at 88% 12%, rgba(236, 72, 153, 0.16), transparent 42%),
+                var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            padding: 14px 14px 88px;
+        }
+
+        .app {
+            max-width: 520px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .glass {
+            background: var(--surface);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+        }
+
+        /* Header */
+        .profile {
+            padding: 14px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .avatar-wrap {
+            position: relative;
+            flex-shrink: 0;
+        }
+
+        .avatar {
+            width: 54px;
+            height: 54px;
+            border-radius: 16px;
+            object-fit: cover;
+            border: 1.5px solid rgba(168, 85, 247, 0.7);
+            background: var(--surface-2);
+            display: grid;
+            place-items: center;
+            font-weight: 800;
+            font-size: 20px;
+            color: #e9d5ff;
+        }
+
+        .status-dot {
+            position: absolute;
+            right: -2px;
+            bottom: -2px;
+            width: 13px;
+            height: 13px;
+            border-radius: 50%;
+            background: var(--ok);
+            border: 2px solid var(--bg);
+        }
+
+        .profile-meta {
+            min-width: 0;
+            flex: 1;
+        }
+
+        .name-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .name {
+            font-size: 17px;
+            font-weight: 700;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .rank {
+            font-size: 11px;
+            font-weight: 700;
+            padding: 2px 8px;
+            border-radius: 999px;
+            background: linear-gradient(90deg, rgba(168, 85, 247, 0.25), rgba(236, 72, 153, 0.25));
+            border: 1px solid rgba(236, 72, 153, 0.35);
+            color: #f5d0fe;
+            flex-shrink: 0;
+        }
+
+        .sub {
+            font-size: 12px;
+            color: var(--muted);
+            margin-top: 3px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        }
+
+        /* Hero KPI */
+        .hero {
+            padding: 16px;
+            background:
+                linear-gradient(135deg, rgba(168, 85, 247, 0.18), rgba(236, 72, 153, 0.08)),
+                var(--surface);
+            border-color: rgba(168, 85, 247, 0.35);
+        }
+
+        .hero-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+        }
+
+        .label {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--muted);
+            font-weight: 600;
+        }
+
+        .pill-rate {
+            font-size: 12px;
+            color: #6ee7b7;
+            background: rgba(16, 185, 129, 0.14);
+            border: 1px solid rgba(16, 185, 129, 0.28);
+            padding: 2px 8px;
+            border-radius: 999px;
+            font-weight: 600;
+        }
+
+        .hero-val {
+            font-size: 32px;
+            font-weight: 800;
+            margin-top: 6px;
+            letter-spacing: -0.02em;
+            background: linear-gradient(90deg, #ffffff, #d8b4fe);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .progress-wrap {
+            margin-top: 14px;
+        }
+
+        .progress-head {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            color: var(--muted);
+            margin-bottom: 6px;
+        }
+
+        .progress-bar {
+            height: 7px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.08);
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            width: 0%;
+            border-radius: 999px;
+            background: linear-gradient(90deg, var(--accent), var(--accent-2));
+            transition: width 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        /* Grid */
+        .grid-3 {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+        }
+
+        .kpi {
+            padding: 13px 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .kpi-val {
+            font-size: 17px;
+            font-weight: 800;
+        }
+
+        .kpi-val.green { color: var(--ok); }
+
+        /* Chart */
+        .card {
+            padding: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .card-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .card-title {
+            font-size: 14px;
+            font-weight: 700;
+        }
+
+        .chips {
+            display: flex;
+            gap: 6px;
+        }
+
+        .chip {
+            border: 1px solid var(--border);
+            background: var(--surface-2);
+            color: var(--muted);
+            padding: 5px 10px;
+            border-radius: 10px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .chip.active {
+            color: #fff;
+            border-color: rgba(168, 85, 247, 0.6);
+            background: rgba(168, 85, 247, 0.25);
+        }
+
+        .chart-box {
+            height: 210px;
+            position: relative;
+        }
+
+        /* Views */
+        .view { display: none; flex-direction: column; gap: 12px; }
+        .view.active { display: flex; }
+
+        /* History */
+        .filters {
+            display: flex;
+            gap: 8px;
+        }
+
+        .tx-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .tx {
+            padding: 12px 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .tx-title { font-size: 14px; font-weight: 700; }
+        .tx-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+        .tx-amt { font-size: 15px; font-weight: 800; text-align: right; }
+        .tx-amt.ok { color: var(--ok); }
+        .tx-amt.spam { color: #f87171; }
+
+        /* Calculator */
+        .field {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .input, .select {
+            width: 100%;
+            padding: 12px 14px;
+            border-radius: 14px;
+            border: 1px solid var(--border);
+            background: var(--surface-2);
+            color: var(--text);
+            font-size: 15px;
+            outline: none;
+        }
+
+        .input:focus, .select:focus {
+            border-color: var(--accent);
+        }
+
+        .calc-out {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 13px 16px;
+            border: none;
+            border-radius: 14px;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            color: #fff;
+            background: linear-gradient(135deg, var(--accent), var(--accent-2));
+            box-shadow: 0 8px 24px var(--glow);
+        }
+
+        .btn.ghost {
+            background: var(--surface-2);
+            border: 1px solid var(--border);
+            box-shadow: none;
+        }
+
+        /* Bottom Nav */
+        .nav {
+            position: fixed;
+            left: 50%;
+            bottom: 12px;
+            transform: translateX(-50%);
+            width: calc(100% - 28px);
+            max-width: 492px;
+            padding: 6px;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 6px;
+            z-index: 20;
+        }
+
+        .nav-btn {
+            border: none;
+            background: transparent;
+            color: var(--muted);
+            padding: 10px 8px;
+            border-radius: 14px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .nav-btn.active {
+            color: #fff;
+            background: rgba(168, 85, 247, 0.25);
+            border: 1px solid rgba(168, 85, 247, 0.45);
+        }
+
+        .toast {
+            position: fixed;
+            top: 16px;
+            left: 50%;
+            transform: translateX(-50%) translateY(-80px);
+            background: #181827;
+            border: 1px solid rgba(168, 85, 247, 0.5);
+            color: #fff;
+            padding: 10px 16px;
+            border-radius: 12px;
+            font-size: 13px;
+            font-weight: 600;
+            transition: transform 0.25s ease;
+            z-index: 50;
+        }
+
+        .toast.show { transform: translateX(-50%) translateY(0); }
+    </style>
 </head>
 <body>
-  <div id="app"></div>
-  <script>
-    /*
-      Единственный файл Mini App. Каталог бот передаёт сам, в ссылке кнопки «Приложение».
-      Демо-тарифов здесь нет. Залейте файл на HTTPS:
-      WEBAPP_URL=https://ваш-домен/webapp/index.html
-      Перезапустите бота и нажмите /start.
-    */
-    let CATALOG = { categories: [], products: [], payment_methods: [] };
+    <div id="toast" class="toast">Скопировано</div>
 
-    function decodeCatalogToken(token) {
-      try {
-        let b64 = String(token).replace(/-/g, "+").replace(/_/g, "/");
-        while (b64.length % 4) b64 += "=";
-        const bin = atob(b64);
-        const bytes = new Uint8Array(bin.length);
-        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-        const data = JSON.parse(new TextDecoder().decode(bytes));
-        if (!data || !Array.isArray(data.products)) return null;
-        return data;
-      } catch (err) {
-        return null;
-      }
-    }
+    <div class="app">
+        <div class="glass profile">
+            <div class="avatar-wrap">
+                <div id="avatar" class="avatar">?</div>
+                <span class="status-dot"></span>
+            </div>
+            <div class="profile-meta">
+                <div class="name-row">
+                    <div id="name" class="name">Загрузка...</div>
+                    <div id="rank" class="rank">MEMBER</div>
+                </div>
+                <div id="uid" class="sub">ID: —</div>
+            </div>
+        </div>
 
-    function catalogFromLocation() {
-      const hash = location.hash || "";
-      const idx = hash.indexOf("d=");
-      if (idx === -1) return null;
-      return decodeCatalogToken(decodeURIComponent(hash.slice(idx + 2).split("&")[0]));
-    }
+        <!-- VIEW 1: OVERVIEW -->
+        <section id="view-overview" class="view active">
+            <div class="glass hero">
+                <div class="hero-top">
+                    <span class="label">Общий профит</span>
+                    <span id="share-pct" class="pill-rate">Доля 0%</span>
+                </div>
+                <div id="profit" class="hero-val">0 ₽</div>
+                <div class="progress-wrap">
+                    <div class="progress-head">
+                        <span id="goal-label">Цель: 100 000 ₽</span>
+                        <span id="goal-pct">0%</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div id="goal-fill" class="progress-fill"></div>
+                    </div>
+                </div>
+            </div>
 
-    const initialCatalog = catalogFromLocation();
-    if (initialCatalog) CATALOG = initialCatalog;
+            <div class="grid-3">
+                <div class="glass kpi">
+                    <span class="label">Доля</span>
+                    <span id="share" class="kpi-val green">0 ₽</span>
+                </div>
+                <div class="glass kpi">
+                    <span class="label">Чеков</span>
+                    <span id="count" class="kpi-val">0</span>
+                </div>
+                <div class="glass kpi">
+                    <span class="label">Средний</span>
+                    <span id="avg" class="kpi-val">0 ₽</span>
+                </div>
+            </div>
 
-    const T = {
-      ru: {
-        shop: "Тарифы",
-        lead: "Каталог и оплата. Меню в чате остаётся.",
-        sub: "Ваши подписки",
-        chat: "Поддержка",
-        tabShop: "Магазин",
-        tabSub: "Подписка",
-        tabChat: "Чат",
-        hit: "Хит",
-        days: "дней",
-        price: "Цена",
-        duration: "Срок",
-        access: "Доступ после оплаты",
-        pay: "Оплатить",
-        back: "Назад",
-        payWith: "Чем оплатить",
-        stars: "Telegram Stars",
-        xrocket: "xRocket",
-        crypto: "CryptoBot",
-        manual: "Перевод",
-        invoice: "Счёт в чате",
-        invoiceHint: "Бот пришлёт счёт в чат. Если окно не закрылось — откройте приложение кнопкой «Приложение» в меню, не кнопкой App у поля ввода.",
-        none: "Активной подписки нет. Выберите тариф в магазине.",
-        catalog: "К каталогу",
-        fb: "Напишите одним сообщением — бот перешлёт его администратору.",
-        send: "Отправить",
-        sent: "Отправлено. Ответ придёт в чат с ботом.",
-        empty: "В боте пока нет тарифов. Добавьте их в админке и снова нажмите /start.",
-        openSub: "Открыть в чате",
-        subLead: "Список подписок бот пришлёт в чат.",
-        outside: "Откройте это окно кнопкой «Приложение» в боте.",
-      },
-      en: {
-        shop: "Plans",
-        lead: "Catalog and checkout. The chat menu stays.",
-        sub: "Your subscriptions",
-        chat: "Support",
-        tabShop: "Shop",
-        tabSub: "Plan",
-        tabChat: "Chat",
-        hit: "Top",
-        days: "days",
-        price: "Price",
-        duration: "Duration",
-        access: "Access after payment",
-        pay: "Pay",
-        back: "Back",
-        payWith: "Pay with",
-        stars: "Telegram Stars",
-        xrocket: "xRocket",
-        crypto: "CryptoBot",
-        manual: "Transfer",
-        invoice: "Invoice in chat",
-        invoiceHint: "The bot will send an invoice in the chat. If this window stays open, launch it from the App button in the menu, not the button next to the input.",
-        none: "No active plan. Pick one in the shop.",
-        catalog: "Open catalog",
-        fb: "Send one message — the bot forwards it to admin.",
-        send: "Send",
-        sent: "Sent. The reply will arrive in the bot chat.",
-        empty: "No plans in the bot yet. Add them in admin and tap /start again.",
-        openSub: "Open in chat",
-        subLead: "The bot will send your subscriptions in the chat.",
-        outside: "Open this page from the App button inside the bot.",
-      },
-    };
+            <div class="glass card">
+                <div class="card-head">
+                    <div class="card-title">Динамика профита</div>
+                    <div class="chips">
+                        <button class="chip active" id="mode-line" onclick="setChartMode('line')">Линия</button>
+                        <button class="chip" id="mode-bar" onclick="setChartMode('bar')">Столбцы</button>
+                        <button class="chip" onclick="copySummary()">Копировать</button>
+                    </div>
+                </div>
+                <div class="chart-box">
+                    <canvas id="chart"></canvas>
+                </div>
+            </div>
+        </section>
 
-    let tw = window.Telegram && window.Telegram.WebApp;
-    function bindTelegram() {
-      tw = window.Telegram && window.Telegram.WebApp;
-      if (!tw) return;
-      try {
-        tw.ready();
-        tw.expand();
-        const userCode = tw.initDataUnsafe && tw.initDataUnsafe.user && tw.initDataUnsafe.user.language_code;
-        if (userCode) lang = userCode.toLowerCase().startsWith("en") ? "en" : "ru";
-      } catch (err) {
-        /* outside Telegram */
-      }
-      render();
-    }
-    const tgScript = document.createElement("script");
-    tgScript.src = "https://telegram.org/js/telegram-web-app.js";
-    tgScript.onload = bindTelegram;
-    document.head.appendChild(tgScript);
+        <!-- VIEW 2: HISTORY -->
+        <section id="view-history" class="view">
+            <div class="glass card">
+                <div class="card-head">
+                    <div class="card-title">Локальная история чеков</div>
+                    <div class="filters">
+                        <button class="chip active" onclick="filterTx('all', this)">Все</button>
+                        <button class="chip" onclick="filterTx('confirmed', this)">OK</button>
+                        <button class="chip" onclick="filterTx('spam', this)">Спам</button>
+                    </div>
+                </div>
+                <div id="tx-list" class="tx-list"></div>
+            </div>
+        </section>
 
-    const code = (tw && tw.initDataUnsafe && tw.initDataUnsafe.user && tw.initDataUnsafe.user.language_code) || navigator.language || "ru";
-    let lang = code.toLowerCase().startsWith("en") ? "en" : "ru";
-    let tab = "shop";
-    let screen = { name: "list" };
-    let note = "";
-    let sent = false;
+        <!-- VIEW 3: CALCULATOR -->
+        <section id="view-calc" class="view">
+            <div class="glass card">
+                <div class="card-title">Калькулятор доли и быстрый чек</div>
+                <div class="field">
+                    <span class="label">Сумма перевода (₽)</span>
+                    <input id="calc-sum" class="input" type="number" placeholder="Например, 15000" oninput="calcShare()">
+                </div>
+                <div class="field">
+                    <span class="label">Режим</span>
+                    <select id="calc-mode" class="select" onchange="calcShare()">
+                        <option value="0.7">Соло (70%)</option>
+                        <option value="0.5">С наставником (50%)</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <span class="label">Наставник (опционально)</span>
+                    <input id="calc-mentor" class="input" type="text" placeholder="@username">
+                </div>
+                <div class="calc-out">
+                    <div class="glass kpi">
+                        <span class="label">Ваша доля</span>
+                        <span id="calc-worker" class="kpi-val green">0 ₽</span>
+                    </div>
+                    <div class="glass kpi">
+                        <span class="label">Команде</span>
+                        <span id="calc-team" class="kpi-val">0 ₽</span>
+                    </div>
+                </div>
+                <button class="btn" onclick="sendDraftToBot()">Отправить шаблон в бота</button>
+                <button class="btn ghost" onclick="Telegram.WebApp.close()">Закрыть кабинет</button>
+            </div>
+        </section>
+    </div>
 
-    function tx(key) { return T[lang][key]; }
+    <nav class="glass nav">
+        <button class="nav-btn active" data-tab="overview" onclick="switchTab('overview')">Обзор</button>
+        <button class="nav-btn" data-tab="history" onclick="switchTab('history')">История</button>
+        <button class="nav-btn" data-tab="calc" onclick="switchTab('calc')">Калькулятор</button>
+    </nav>
 
-    function send(payload) {
-      if (!tw || typeof tw.sendData !== "function") return false;
-      try {
-        tw.sendData(JSON.stringify(payload));
-        tw.close();
-        return true;
-      } catch (err) {
-        return false;
-      }
-    }
+    <script>
+        const tg = window.Telegram.WebApp;
+        tg.ready();
+        tg.expand();
+        try {
+            tg.setHeaderColor('#07070c');
+            tg.setBackgroundColor('#07070c');
+        } catch (e) {}
 
-    function esc(s) {
-      return String(s)
-        .replace(/&/g, "\u0026amp;")
-        .replace(/</g, "\u003c")
-        .replace(/>/g, "\u003e")
-        .replace(/"/g, "\u0026quot;");
-    }
+        const params = new URLSearchParams(window.location.search);
+        const name = params.get('name') || 'Воркер';
+        const uid = params.get('uid') || '0';
+        const profit = Number(params.get('profit') || 0);
+        const share = Number(params.get('share') || 0);
+        const count = Number(params.get('count') || 0);
+        const photo = params.get('photo');
+        const labels = (params.get('dates') || '0,0,0,0,0,0,0').split(',').map(s => s.trim());
+        const values = (params.get('values') || '0,0,0,0,0,0,0').split(',').map(v => Number(v) || 0);
 
-    function render() {
-      const t = T[lang];
-      const product = CATALOG.products.find((p) => p.id === screen.id) || null;
-      let title = t.shop;
-      if (tab === "sub") title = t.sub;
-      else if (tab === "chat") title = t.chat;
-      else if (screen.name === "cat") {
-        const cat = CATALOG.categories.find((c) => c.id === screen.id);
-        title = cat ? cat.title : t.shop;
-      } else if (product && screen.name !== "list") title = product.title;
-
-      let body = "";
-      if (tab === "shop") body = shop(product);
-      else if (tab === "sub") body = sub();
-      else body = chat();
-
-      document.getElementById("app").innerHTML =
-        '<header>' +
-          '<button class="lang" id="lang">' + (lang === "ru" ? "EN" : "RU") + "</button>" +
-          '<p class="kicker">Aura</p>' +
-          "<h1>" + esc(title) + "</h1>" +
-          (tab === "shop" && screen.name === "list" ? '<p class="lead">' + esc(t.lead) + "</p>" : "") +
-        "</header>" +
-        "<main>" + body + (!(tw && tw.initData) ? '<p class="muted">' + esc(t.outside) + "</p>" : "") + "</main>" +
-        "<nav>" +
-          tabBtn("shop", t.tabShop) +
-          tabBtn("sub", t.tabSub) +
-          tabBtn("chat", t.tabChat) +
-        "</nav>";
-
-      document.getElementById("lang").onclick = () => { lang = lang === "ru" ? "en" : "ru"; render(); };
-      document.querySelectorAll("[data-tab]").forEach((el) => {
-        el.onclick = () => { tab = el.getAttribute("data-tab"); if (screen.name === "done") screen = { name: "list" }; render(); };
-      });
-      document.querySelectorAll("[data-go]").forEach((el) => {
-        el.onclick = () => {
-          const go = el.getAttribute("data-go");
-          if (go === "list") screen = { name: "list" };
-          else if (go === "shop-tab") tab = "shop";
-          else if (go === "mysub") { send({ action: "mysub" }); return; }
-          else if (go.startsWith("cat:")) screen = { name: "cat", id: Number(go.slice(4)) };
-          else if (go.startsWith("product:")) screen = { name: "product", id: Number(go.slice(8)) };
-          else if (go.startsWith("pay:")) {
-            const item = CATALOG.products.find((p) => p.id === Number(go.slice(4)));
-            if (CATALOG.payment_methods && CATALOG.payment_methods.length > 0) {
-              screen = { name: "pay_methods", id: item.id };
-            } else {
-              if (item && send({ action: "pay", product_id: item.id, title: item.title })) return;
-              screen = { name: "invoice", id: item ? item.id : screen.id };
-            }
-          }
-          else if (go.startsWith("pay_method:")) {
-            const parts = go.split(":");
-            send({ action: "pay_method", product_id: Number(parts[1]), method_id: Number(parts[2]) });
-            return;
-          }
-          render();
+        const fmt = (n) => Math.round(n).toLocaleString('ru-RU') + ' ₽';
+        const toast = (msg) => {
+            const el = document.getElementById('toast');
+            el.textContent = msg;
+            el.classList.add('show');
+            setTimeout(() => el.classList.remove('show'), 1800);
         };
-      });
-      const area = document.getElementById("note");
-      if (area) {
-        area.value = note;
-        area.oninput = () => { note = area.value; };
-      }
-      const sendBtn = document.getElementById("send");
-      if (sendBtn) {
-        sendBtn.onclick = () => {
-          if (!note.trim()) return;
-          if (send({ action: "support", text: note.trim() })) return;
-          sent = true;
-          render();
-        };
-      }
-    }
 
-    function tabBtn(id, label) {
-      return '<button type="button" data-tab="' + id + '"' + (tab === id ? ' aria-current="page"' : "") + ">" + esc(label) + "</button>";
-    }
+        // Profile
+        document.getElementById('name').textContent = name;
+        document.getElementById('uid').textContent = `ID: ${uid}`;
+        const rankEl = document.getElementById('rank');
+        if (profit >= 500000) rankEl.textContent = 'WHALE';
+        else if (profit >= 100000) rankEl.textContent = 'PRO';
+        else rankEl.textContent = 'WORKER';
 
-    function shop(product) {
-      const t = T[lang];
-      if (!CATALOG.products.length && screen.name === "list") {
-        return '<p class="muted">' + esc(t.empty) + "</p>";
-      }
-      if (screen.name === "invoice" && product) {
-        return '<button class="back" data-go="product:' + product.id + '">' + esc(t.back) + "</button>" +
-          '<div class="card"><h2>' + esc(t.invoice) + "</h2><p>" + esc(product.title) + " · " + esc(product.price) + "</p><p>" + esc(t.invoiceHint) + "</p></div>";
-      }
+        const avatarEl = document.getElementById('avatar');
+        if (photo) {
+            const img = document.createElement('img');
+            img.src = photo;
+            img.className = 'avatar';
+            img.onerror = () => { avatarEl.textContent = name.charAt(0).toUpperCase(); };
+            avatarEl.replaceWith(img);
+        } else {
+            avatarEl.textContent = name.charAt(0).toUpperCase();
+        }
 
-      if (screen.name === "pay_methods" && product) {
-        let html = '<button class="back" data-go="product:' + product.id + '">' + esc(t.back) + "</button>";
-        html += '<div class="card"><h2>' + esc(t.payWith) + "</h2><p>" + esc(product.title) + " · " + esc(product.price) + "</p></div>";
+        // KPIs
+        const avg = count > 0 ? profit / count : 0;
+        const sharePct = profit > 0 ? Math.round((share / profit) * 100) : 0;
+        const goal = profit >= 500000 ? 1000000 : (profit >= 100000 ? 500000 : 100000);
+        const goalPct = Math.min(100, Math.round((profit / goal) * 100));
 
-        CATALOG.payment_methods.forEach(pm => {
-          let icon = "💳";
-          if (pm.ptype === "crypto" || pm.ptype === "cryptobot") icon = "🪙";
-          if (pm.ptype === "xrocket" || pm.ptype === "rocket") icon = "🚀";
-          if (pm.ptype === "stars") icon = "⭐️";
-          if (pm.ptype === "manual") icon = "🧾";
-
-          html += '<button class="card action ghost" style="justify-content:flex-start; padding-left:16px; margin-bottom:8px;" data-go="pay_method:' + product.id + ':' + pm.id + '">' + icon + ' ' + esc(pm.name) + '</button>';
+        document.getElementById('profit').textContent = fmt(profit);
+        document.getElementById('share').textContent = fmt(share);
+        document.getElementById('count').textContent = String(count);
+        document.getElementById('avg').textContent = fmt(avg);
+        document.getElementById('share-pct').textContent = `Доля ${sharePct}%`;
+        document.getElementById('goal-label').textContent = `Цель: ${fmt(goal)}`;
+        document.getElementById('goal-pct').textContent = `${goalPct}%`;
+        requestAnimationFrame(() => {
+            document.getElementById('goal-fill').style.width = `${goalPct}%`;
         });
-        return html;
-      }
 
-      if (screen.name === "product" && product) {
-        const back = CATALOG.categories.length > 1 ? "cat:" + product.category_id : "list";
-        const channels = (product.channels || []).map((c) => '<div class="card"><h2>' + esc(c) + "</h2></div>").join("");
-        return '<button class="back" data-go="' + back + '">' + esc(t.back) + "</button>" +
-          (product.description ? '<p class="muted">' + esc(product.description) + "</p>" : "") +
-          '<div class="card"><p>' + esc(t.price) + ": <b style=\"color:var(--text)\">" + esc(product.price) + "</b></p><p>" + esc(t.duration) + ": " + product.days + " " + esc(t.days) + "</p></div>" +
-          (channels ? '<p class="kicker">' + esc(t.access) + "</p>" + channels : "") +
-          '<button class="action" data-go="pay:' + product.id + '">' + esc(t.pay) + "</button>";
-      }
-      if (screen.name === "list" && CATALOG.categories.length > 1) {
-        return CATALOG.categories.map((c) =>
-          '<button class="card" data-go="cat:' + c.id + '"><h2>' + esc(c.title) + "</h2>" +
-          (c.description ? "<p>" + esc(c.description) + "</p>" : "") + "</button>"
-        ).join("");
-      }
-      const list = screen.name === "cat"
-        ? CATALOG.products.filter((p) => p.category_id === screen.id)
-        : CATALOG.products;
-      const back = screen.name === "cat" && CATALOG.categories.length > 1
-        ? '<button class="back" data-go="list">' + esc(t.back) + "</button>"
-        : "";
-      if (!list.length) return back + '<p class="muted">' + esc(t.empty) + "</p>";
-      return back + list.map((p) =>
-        '<button class="card" data-go="product:' + p.id + '">' +
-          "<h2>" + esc(p.title) + "</h2>" +
-          (p.description ? "<p>" + esc(p.description) + "</p>" : "") +
-          '<p class="price">' + esc(p.price) + " · " + p.days + " " + esc(t.days) + "</p></button>"
-      ).join("");
-    }
+        // Chart
+        let chartInstance = null;
+        let chartMode = 'line';
 
-    function sub() {
-      const t = T[lang];
-      return '<p class="muted">' + esc(t.subLead) + '</p><button class="action blue" data-go="mysub">' + esc(t.openSub) + "</button>";
-    }
+        function renderChart() {
+            const ctx = document.getElementById('chart').getContext('2d');
+            const grad = ctx.createLinearGradient(0, 0, 0, 210);
+            grad.addColorStop(0, 'rgba(168, 85, 247, 0.45)');
+            grad.addColorStop(1, 'rgba(236, 72, 153, 0.02)');
 
-    function chat() {
-      const t = T[lang];
-      if (sent) return '<p class="muted">' + esc(t.sent) + "</p>";
-      return '<p class="muted">' + esc(t.fb) + "</p>" +
-        '<textarea id="note" placeholder=""></textarea>' +
-        '<button class="action blue" id="send">' + esc(t.send) + "</button>";
-    }
+            if (chartInstance) chartInstance.destroy();
+            chartInstance = new Chart(ctx, {
+                type: chartMode,
+                data: {
+                    labels,
+                    datasets: [{
+                        data: values,
+                        borderColor: '#c084fc',
+                        backgroundColor: chartMode === 'line' ? grad : 'rgba(168, 85, 247, 0.65)',
+                        borderWidth: 2.5,
+                        borderRadius: chartMode === 'bar' ? 8 : 0,
+                        fill: chartMode === 'line',
+                        tension: 0.38,
+                        pointRadius: 3.5,
+                        pointBackgroundColor: '#ec4899'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { grid: { display: false }, ticks: { color: '#94a3b8', font: { size: 11 } } },
+                        y: {
+                            beginAtZero: true,
+                            grid: { color: 'rgba(255,255,255,0.06)' },
+                            ticks: {
+                                color: '#94a3b8',
+                                font: { size: 11 },
+                                callback: v => v >= 1000 ? `${Math.round(v / 1000)}k` : v
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        renderChart();
 
-    render();
-  </script>
+        function setChartMode(mode) {
+            chartMode = mode;
+            document.getElementById('mode-line').classList.toggle('active', mode === 'line');
+            document.getElementById('mode-bar').classList.toggle('active', mode === 'bar');
+            tg.HapticFeedback?.selectionChanged();
+            renderChart();
+        }
+
+        function copySummary() {
+            const text = `${name} (${uid}) — Профит: ${fmt(profit)}, Доля: ${fmt(share)}, Чеков: ${count}`;
+            navigator.clipboard?.writeText(text);
+            tg.HapticFeedback?.notificationOccurred('success');
+            toast('Статистика скопирована');
+        }
+
+        // Tabs & BackButton
+        function switchTab(tab) {
+            document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+            document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+            document.getElementById(`view-${tab}`).classList.add('active');
+            tg.HapticFeedback?.selectionChanged();
+            if (tab !== 'overview') tg.BackButton?.show();
+            else tg.BackButton?.hide();
+        }
+        tg.BackButton?.onClick(() => switchTab('overview'));
+
+        // History (local cache)
+        const storageKey = `cabinet_tx_${uid}`;
+        const defaultTx = labels.map((d, i) => ({
+            title: `Период ${d}`,
+            status: 'confirmed',
+            amount: values[i] || 0
+        })).filter(x => x.amount > 0).reverse();
+
+        let txData = JSON.parse(localStorage.getItem(storageKey) || 'null') || defaultTx;
+        let currentFilter = 'all';
+
+        function filterTx(status, btn) {
+            currentFilter = status;
+            btn.parentElement.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+            btn.classList.add('active');
+            renderTx();
+        }
+
+        function renderTx() {
+            const list = document.getElementById('tx-list');
+            const items = txData.filter(t => currentFilter === 'all' || t.status === currentFilter);
+            if (!items.length) {
+                list.innerHTML = `<div class="tx-sub">Записей пока нет. Данные подтянутся после новых чеков.</div>`;
+                return;
+            }
+            list.innerHTML = items.map(t => `
+                <div class="glass tx">
+                    <div>
+                        <div class="tx-title">${t.title}</div>
+                        <div class="tx-sub">${t.status.toUpperCase()}</div>
+                    </div>
+                    <div class="tx-amt ${t.status === 'spam' ? 'spam' : 'ok'}">${fmt(t.amount)}</div>
+                </div>
+            `).join('');
+        }
+        renderTx();
+
+        // Calculator
+        function calcShare() {
+            const sum = Number(document.getElementById('calc-sum').value || 0);
+            const rate = Number(document.getElementById('calc-mode').value || 0.7);
+            const worker = sum * rate;
+            document.getElementById('calc-worker').textContent = fmt(worker);
+            document.getElementById('calc-team').textContent = fmt(sum - worker);
+        }
+
+        function sendDraftToBot() {
+            const sum = Number(document.getElementById('calc-sum').value || 0);
+            const mentor = document.getElementById('calc-mentor').value.trim();
+            if (!sum) return toast('Введите сумму');
+            const payload = JSON.stringify({ action: 'draft_check', amount: sum, mentor });
+            txData.unshift({ title: `Черновик ${mentor || 'соло'}`, status: 'confirmed', amount: sum });
+            localStorage.setItem(storageKey, JSON.stringify(txData.slice(0, 30)));
+            renderTx();
+            tg.sendData(payload);
+        }
+    </script>
 </body>
 </html>
