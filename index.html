@@ -520,7 +520,7 @@
     </nav>
 
     <script>
-        const BOT_USERNAME = 'ВАШ_БОТ_USERNAME'; // без @
+        const BOT_USERNAME = 'B1ackChecksRoBot'; // без @
 
         const tg = window.Telegram.WebApp;
         tg.ready();
@@ -714,7 +714,7 @@
             localStorage.setItem(storageKey, JSON.stringify(txData.slice(0, 30)));
             renderTx();
 
-            if (BOT_USERNAME && BOT_USERNAME !== 'B1ackChecksRoBot' && window.Telegram?.WebApp?.openTelegramLink) {
+            if (BOT_USERNAME && BOT_USERNAME !== 'ВАШ_БОТ_USERNAME' && window.Telegram?.WebApp?.openTelegramLink) {
                 const param = encodeURIComponent(`draft_${sum}_${mentor}`);
                 tg.openTelegramLink(`https://t.me/${BOT_USERNAME}?start=${param}`);
                 return;
